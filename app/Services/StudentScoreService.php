@@ -155,7 +155,7 @@ class StudentScoreService
      * Rata-rata semester + overall untuk banyak siswa murni dari
      * relasi yang sudah di-load (scores, schoolClass). Tanpa query baru.
      *
-     * @return array<int, array{semesters: array<int, ?float>, overall: ?float}>
+     * @return array<int, array{semesters: array<int, ?float>, overall: ?float, complete: bool}>
      */
     public function averagesForMany(Collection $students): array
     {
@@ -181,10 +181,35 @@ class StudentScoreService
                 $overall = $scores->isEmpty() ? null : round((float) $scores->avg('score'), 2);
             }
 
-            $result[$student->id] = ['semesters' => $semesters, 'overall' => $overall];
+            $result[$student->id] = [
+                'semesters' => $semesters,
+                'overall' => $overall,
+                'complete' => $this->hasCompleteRankingScores($student, $semesters),
+            ];
         }
 
         return $result;
+    }
+
+    // Syarat yang sama untuk Data Nilai, laporan, Eligible, dan kelulusan.
+    private function hasCompleteRankingScores(Student $student, array $semesterAverages): bool
+    {
+        if (in_array(null, $semesterAverages, true)) {
+            return false;
+        }
+
+        $filled = $student->scores->filter(fn ($score) => filled($score->score))
+            ->groupBy('semester_number');
+        foreach (range(1, 5) as $semester) {
+            $ids = $filled[$semester]->pluck('subject_id');
+            foreach ($this->subjectsFor($student, $semester) as $setting) {
+                if (! $ids->contains($setting->subject_id)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -276,7 +301,7 @@ class StudentScoreService
 
         foreach ($students->filter(fn (Student $student) => ! is_null($groupKey($student)))->groupBy($groupKey) as $items) {
             $ranked = $items
-                ->filter(fn (Student $student) => ! is_null($averages[$student->id]['overall'] ?? null))
+                ->filter(fn (Student $student) => $averages[$student->id]['complete'])
                 ->sortByDesc(fn (Student $student) => $averages[$student->id]['overall'])
                 ->values();
 
@@ -348,6 +373,7 @@ class StudentScoreService
 
         return [
             'average' => $averages[$student->id]['overall'],
+            'complete' => $averages[$student->id]['complete'],
             'class_rank' => $row['class_rank'],
             'class_total' => $row['class_total'],
             'major_rank' => $row['major_rank'],

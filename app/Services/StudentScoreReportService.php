@@ -32,20 +32,21 @@ class StudentScoreReportService
         });
 
         if (($filters['completeness'] ?? null) === 'complete') {
-            $students = $students->filter(fn (Student $student) => ! is_null($student->overall_average));
+            $students = $students->filter(fn (Student $student) => $batch[$student->id]['complete']);
         } elseif (($filters['completeness'] ?? null) === 'incomplete') {
-            $students = $students->filter(fn (Student $student) => is_null($student->overall_average));
+            $students = $students->filter(fn (Student $student) => ! $batch[$student->id]['complete']);
         }
 
         $students = $students->values();
         $total = $students->count();
 
         $averages = $students->map(fn (Student $student) => $student->overall_average)->filter(fn ($value) => ! is_null($value));
-        $complete = $averages->count();
 
-        $classRanks = $includeRanks ? $this->denseRanks($students, fn (Student $student) => $student->class_id) : [];
-        $majorRanks = $includeRanks ? $this->denseRanks($students, fn (Student $student) => $student->schoolClass?->major_id) : [];
-        $cohortRanks = $includeRanks ? $this->denseRanks($students, fn (Student $student) => $student->cohort_id) : [];
+        $rankable = $students->filter(fn (Student $student) => $batch[$student->id]['complete']);
+        $complete = $rankable->count();
+        $classRanks = $includeRanks ? $this->denseRanks($rankable, fn (Student $student) => $student->class_id) : [];
+        $majorRanks = $includeRanks ? $this->denseRanks($rankable, fn (Student $student) => $student->schoolClass?->major_id) : [];
+        $cohortRanks = $includeRanks ? $this->denseRanks($rankable, fn (Student $student) => $student->cohort_id) : [];
 
         $summary = [
             'total' => $total,
@@ -53,8 +54,8 @@ class StudentScoreReportService
             'incomplete' => $total - $complete,
             'without_scores' => $students->filter(fn (Student $student) => $student->scores->isEmpty())->count(),
             'average' => $averages->isEmpty() ? null : round((float) $averages->avg(), 2),
-            'highest' => $averages->isEmpty() ? null : round((float) $averages->max(), 2),
-            'lowest' => $averages->isEmpty() ? null : round((float) $averages->min(), 2),
+            'highest' => $rankable->max('overall_average'),
+            'lowest' => $rankable->min('overall_average'),
         ];
 
         $semesterAverages = collect(range(1, 5))->mapWithKeys(function (int $semester) use ($students) {
@@ -91,7 +92,7 @@ class StudentScoreReportService
             ]
         );
 
-        $ranked = $students->filter(fn (Student $student) => ! is_null($student->overall_average))->sortByDesc('overall_average')->values();
+        $ranked = $rankable->sortByDesc('overall_average')->values();
         $topStudents = $this->chart(
             $ranked->take(8)->map(fn (Student $student) => $student->name)->all(),
             $ranked->take(8)->map(fn (Student $student) => $student->overall_average)->all()
@@ -125,7 +126,7 @@ class StudentScoreReportService
             'lowest_subject' => $subjectAverages->isEmpty() ? '-' : $subjectAverages->sort()->keys()->first().' ('.$subjectAverages->min().')',
         ];
 
-        $rows = $students->map(function (Student $student) use ($classRanks, $majorRanks, $cohortRanks): array {
+        $rows = $students->map(function (Student $student) use ($classRanks, $majorRanks, $cohortRanks, $batch): array {
             $missing = [];
             foreach (range(1, 5) as $semester) {
                 $settings = $this->scoreService->subjectsFor($student, $semester);
@@ -144,6 +145,7 @@ class StudentScoreReportService
                 'student' => $student,
                 'semesters' => $student->semester_averages,
                 'average' => $student->overall_average,
+                'complete' => $batch[$student->id]['complete'],
                 'class_rank' => $classRanks[$student->id] ?? null,
                 'major_rank' => $majorRanks[$student->id] ?? null,
                 'cohort_rank' => $cohortRanks[$student->id] ?? null,

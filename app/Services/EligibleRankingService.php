@@ -16,16 +16,7 @@ class EligibleRankingService
         $averages = $this->scores->averagesForMany($students);
 
         $rows = $students->map(function (Student $student) use ($averages): array {
-            $semesterAverages = $averages[$student->id]['semesters'];
-            $complete = collect(range(1, 5))->every(function (int $semester) use ($student, $semesterAverages): bool {
-                $settings = $this->scores->subjectsFor($student, $semester);
-                $filled = $student->scores->where('semester_number', $semester)
-                    ->filter(fn ($score) => filled($score->score))->pluck('subject_id');
-
-                return $settings->isNotEmpty()
-                    && ! is_null($semesterAverages[$semester])
-                    && $settings->every(fn ($setting) => $filled->contains($setting->subject_id));
-            });
+            $complete = $averages[$student->id]['complete'];
 
             $subjectIds = collect(range(1, 5))
                 ->flatMap(fn (int $semester) => $this->scores->averageSubjectsFor($student, $semester)->pluck('subject_id'))

@@ -13,9 +13,9 @@
 
     <div class="grid gap-4 {{ ($isMonitoring ?? false) ? '' : 'md:grid-cols-3' }}">
         <x-card>
-            <p class="text-sm font-bold text-slate-500">Rata-rata Keseluruhan</p>
+            <p class="text-sm font-bold text-slate-500">{{ $summary['complete'] ? 'Rata-rata Keseluruhan' : 'Rata-rata Sementara' }}</p>
             <p class="mt-2 text-3xl font-extrabold text-slate-900">{{ is_null($summary['average']) ? '-' : number_format($summary['average'], 2) }}</p>
-            <p class="mt-1 text-xs font-semibold text-slate-400">Nilai tersimpan, mapel dihitung</p>
+            <p class="mt-1 text-xs font-semibold text-slate-400">{{ $summary['complete'] ? 'Nilai semester 1–5 lengkap' : 'Nilai semester 1–5 belum lengkap' }}</p>
         </x-card>
         @unless ($isMonitoring ?? false)
             <x-card>

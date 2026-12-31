@@ -1,5 +1,5 @@
 @component('layouts.app', ['title' => 'Laporan Nilai'])
-    <x-page-header title="Laporan Nilai Siswa" description="Analisis rata-rata, ranking, ketuntasan, dan sebaran nilai seluruh siswa.">
+    <x-page-header title="Laporan Nilai Siswa" description="Peringkat serta nilai tertinggi dan terendah hanya mencakup siswa dengan nilai semester 1–5 lengkap.">
         <x-slot:actions>
             @unless ($isMonitoring ?? false)<x-button id="score-report-export-btn" variant="secondary"><i class="fa-solid fa-file-excel"></i> Export Excel</x-button>@endunless
         </x-slot:actions>
@@ -33,8 +33,8 @@
             </x-form.select>
             <x-form.select name="completeness" label="Kelengkapan Nilai" class="select2" icon="fa-solid fa-list-check">
                 <option value="">Semua kelengkapan</option>
-                <option value="complete" @selected(($filters['completeness'] ?? null) === 'complete')>Ada rata-rata</option>
-                <option value="incomplete" @selected(($filters['completeness'] ?? null) === 'incomplete')>Belum ada rata-rata</option>
+                <option value="complete" @selected(($filters['completeness'] ?? null) === 'complete')>Nilai lengkap</option>
+                <option value="incomplete" @selected(($filters['completeness'] ?? null) === 'incomplete')>Nilai belum lengkap</option>
             </x-form.select>
             <div class="flex gap-2 sm:col-span-2 xl:col-span-5 xl:justify-end">
                 <x-button variant="secondary" :href="($isMonitoring ?? false) ? route('wali-kelas.scores.report') : route('bk.student-scores.report')" class="flex-1 sm:flex-none"><i class="fa-solid fa-rotate-left"></i> Reset</x-button>
@@ -49,8 +49,8 @@
             ['label' => 'Rata-rata Keseluruhan', 'value' => is_null($summary['average']) ? '-' : number_format($summary['average'], 2), 'icon' => 'fa-chart-line', 'class' => 'bg-indigo-50 text-indigo-700'],
             ['label' => 'Nilai Tertinggi', 'value' => is_null($summary['highest']) ? '-' : number_format($summary['highest'], 2), 'icon' => 'fa-arrow-trend-up', 'class' => 'bg-emerald-50 text-emerald-700'],
             ['label' => 'Nilai Terendah', 'value' => is_null($summary['lowest']) ? '-' : number_format($summary['lowest'], 2), 'icon' => 'fa-arrow-trend-down', 'class' => 'bg-rose-50 text-rose-700'],
-            ['label' => 'Ada Rata-rata', 'value' => $summary['complete'], 'icon' => 'fa-circle-check', 'class' => 'bg-emerald-50 text-emerald-700'],
-            ['label' => 'Belum Ada Rata-rata', 'value' => $summary['incomplete'], 'icon' => 'fa-circle-exclamation', 'class' => 'bg-amber-50 text-amber-700'],
+            ['label' => 'Nilai Lengkap', 'value' => $summary['complete'], 'icon' => 'fa-circle-check', 'class' => 'bg-emerald-50 text-emerald-700'],
+            ['label' => 'Nilai Belum Lengkap', 'value' => $summary['incomplete'], 'icon' => 'fa-circle-exclamation', 'class' => 'bg-amber-50 text-amber-700'],
             ['label' => 'Tanpa Nilai Sama Sekali', 'value' => $summary['without_scores'], 'icon' => 'fa-file-circle-xmark', 'class' => 'bg-slate-100 text-slate-600'],
         ] as $stat)
             <x-card class="p-4 sm:p-5">
@@ -66,7 +66,7 @@
     </div>
 
     <div class="grid gap-6 xl:grid-cols-5">
-        <x-card title="Ketuntasan Nilai" description="Perbandingan siswa yang sudah dan belum memiliki rata-rata." class="xl:col-span-2">
+        <x-card title="Ketuntasan Nilai" description="Kelengkapan nilai semester 1–5." class="xl:col-span-2">
             <div class="mx-auto h-72 max-w-md"><canvas id="completion-chart"></canvas></div>
         </x-card>
         <x-card title="Rata-rata per Semester" description="Rata-rata nilai seluruh siswa hasil filter per semester." class="xl:col-span-3">
@@ -105,7 +105,7 @@
                 @foreach ([
                     ['label' => 'Kelas rata-rata tertinggi', 'value' => $insights['top_class'], 'icon' => 'fa-trophy'],
                     ['label' => 'Kelas rata-rata terendah', 'value' => $insights['lowest_class'], 'icon' => 'fa-arrow-trend-down'],
-                    ['label' => 'Belum ada rata-rata', 'value' => $insights['incomplete'].' siswa', 'icon' => 'fa-circle-exclamation'],
+                    ['label' => 'Nilai belum lengkap', 'value' => $insights['incomplete'].' siswa', 'icon' => 'fa-circle-exclamation'],
                     ['label' => 'Tanpa nilai sama sekali', 'value' => $insights['without_scores'].' siswa', 'icon' => 'fa-file-circle-xmark'],
                     ['label' => 'Mapel rata-rata terendah', 'value' => $insights['lowest_subject'], 'icon' => 'fa-book-open'],
                 ] as $insight)
@@ -153,7 +153,11 @@
                             @foreach (range(1, 5) as $semester)
                                 <td>{{ is_null($row['semesters'][$semester]) ? '-' : number_format($row['semesters'][$semester], 2) }}</td>
                             @endforeach
-                            <td data-order="{{ $row['average'] ?? -1 }}"><span class="rounded-full px-2.5 py-1 text-xs font-bold {{ is_null($row['average']) ? 'bg-slate-100 text-slate-600' : ($row['average'] >= 80 ? 'bg-emerald-50 text-emerald-700' : ($row['average'] >= 70 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700')) }}">{{ is_null($row['average']) ? '-' : number_format($row['average'], 2) }}</span></td>
+                            <td data-order="{{ $row['average'] ?? -1 }}"><span class="rounded-full px-2.5 py-1 text-xs font-bold {{ is_null($row['average']) ? 'bg-slate-100 text-slate-600' : ($row['average'] >= 80 ? 'bg-emerald-50 text-emerald-700' : ($row['average'] >= 70 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700')) }}">{{ is_null($row['average']) ? '-' : number_format($row['average'], 2) }}</span>
+                                @if (! $row['complete'] && $row['average'] !== null)
+                                    <div class="text-xs text-slate-500">Sementara</div>
+                                @endif
+                            </td>
                             @unless ($isMonitoring ?? false)
                                 <td>{{ $row['class_rank'] ?? '-' }}</td>
                                 <td>{{ $row['major_rank'] ?? '-' }}</td>

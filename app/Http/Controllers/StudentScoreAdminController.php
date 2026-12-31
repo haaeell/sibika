@@ -38,7 +38,10 @@ class StudentScoreAdminController extends Controller
         $avgCell = function (Student $student) use ($averages): string {
             $average = $averages[$student->id]['overall'] ?? null;
 
-            return '<div class="text-sm font-extrabold text-slate-900">'.(is_null($average) ? '-' : number_format((float) $average, 2)).'</div>';
+            $label = $average !== null && ! $averages[$student->id]['complete']
+                ? '<div class="text-xs text-slate-500">Sementara</div>' : '';
+
+            return '<div class="text-sm font-extrabold text-slate-900">'.(is_null($average) ? '-' : number_format((float) $average, 2)).'</div>'.$label;
         };
         $rankCell = function (Student $student, string $key, string $totalKey) use ($ranks): string {
             $row = $ranks[$student->id];

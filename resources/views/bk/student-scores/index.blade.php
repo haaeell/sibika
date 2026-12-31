@@ -1,5 +1,5 @@
 @component('layouts.app', ['title' => 'Data Nilai'])
-    <x-page-header title="Data Nilai" description="Rekap nilai semester 1 sampai 5 per siswa.">
+    <x-page-header title="Data Nilai" description="Rata-rata sementara dihitung dari nilai yang sudah diisi. Peringkat diberikan setelah nilai semester 1–5 lengkap.">
         <x-slot:actions>
             @unless ($isMonitoring ?? false)<x-button id="score-export-btn" variant="secondary"><i class="fa-solid fa-file-excel"></i> Export Excel</x-button>@endunless
         </x-slot:actions>
