@@ -129,6 +129,8 @@ Route::prefix('bk')
             Route::post('universities/import/batch', [UniversityImportController::class, 'batch'])->name('universities.import.batch');
             Route::get('universities/template', [UniversityImportController::class, 'template'])->name('universities.template');
             Route::resource('universities', UniversityController::class)->except('show');
+            Route::put('student-scores/input', [StudentScoreAdminController::class, 'updateInput'])
+                ->middleware('role:bk|super_admin')->name('student-scores.input.update');
             Route::get('student-scores/data', [StudentScoreAdminController::class, 'data'])->name('student-scores.data');
             Route::get('student-scores/export', [StudentScoreExportController::class, 'download'])->name('student-scores.export');
             Route::get('student-scores/report', [StudentScoreReportController::class, 'index'])->name('student-scores.report');

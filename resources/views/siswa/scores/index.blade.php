@@ -1,5 +1,15 @@
 @component('layouts.app', ['title' => 'Nilai Semester'])
-    <x-page-header title="Nilai Semester" description="Isi nilai semester 1 sampai 5 sesuai mapel umum dan jurusan." />
+    <x-page-header title="Nilai Semester" description="{{ $inputSetting->enabled ? 'Isi nilai semester 1 sampai 5 sesuai mapel umum dan jurusan.' : 'Lihat nilai dan grafik semester 1 sampai 5.' }}" />
+
+    @unless ($inputSetting->enabled)
+        <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p class="font-bold"><i class="fa-solid fa-lock mr-1.5"></i>Input nilai ditutup</p>
+            <p class="mt-1">Kamu tetap bisa melihat nilai. Pengisian, perubahan, dan pengajuan edit dinonaktifkan sampai admin atau BK membuka kembali akses.</p>
+            @if (filled($inputSetting->message))
+                <p class="mt-2 break-words font-semibold">{{ $inputSetting->message }}</p>
+            @endif
+        </div>
+    @endunless
 
     <x-card class="overflow-hidden p-4 sm:rounded-2xl sm:border sm:p-5">
         <div class="mb-2 flex items-center justify-between text-xs font-bold text-slate-500 sm:hidden">
@@ -38,37 +48,39 @@
                 </x-card>
             @endif
 
-            <x-card class="-mx-4 rounded-none border-x-0 p-4 sm:mx-0 sm:rounded-2xl sm:border sm:p-5" title="Semester {{ $semester }}" description="{{ $locked ? 'Nilai terkunci. Ajukan permintaan edit ke BK untuk mengubahnya.' : 'Simpan kapan saja. Semester terkunci setelah semua mapel wajib terisi.' }}">
+            <x-card class="-mx-4 rounded-none border-x-0 p-4 sm:mx-0 sm:rounded-2xl sm:border sm:p-5" title="Semester {{ $semester }}" description="{{ ! $inputSetting->enabled ? 'Nilai hanya dapat dilihat.' : ($locked ? 'Nilai terkunci. Ajukan permintaan edit ke BK untuk mengubahnya.' : 'Simpan kapan saja. Semester terkunci setelah semua mapel wajib terisi.') }}">
                 @if ($settings->isEmpty())
                     <x-empty-state icon="fa-solid fa-chart-line" title="Setting nilai belum tersedia" description="Hubungi BK untuk mengatur mapel semester ini." />
-                @elseif ($locked)
-                    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
-                        <i class="fa-solid fa-lock mr-1.5"></i>
-                        Nilai semester ini sudah tersimpan dan terkunci. Ajukan permintaan edit ke BK untuk mengubahnya.
-                    </div>
-
-                    @if ($pendingRequest)
-                        <div class="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900">
-                            <i class="fa-solid fa-hourglass-half mr-1.5"></i>
-                            Pengajuanmu sedang menunggu persetujuan BK ({{ $pendingRequest->created_at->format('d M Y H:i') }}).
+                @elseif (! $inputSetting->enabled || $locked)
+                    @if ($inputSetting->enabled)
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+                            <i class="fa-solid fa-lock mr-1.5"></i>
+                            Nilai semester ini sudah tersimpan dan terkunci. Ajukan permintaan edit ke BK untuk mengubahnya.
                         </div>
-                    @else
-                        @if ($rejectedRequest && ($pendingRequest === null))
-                            <div class="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
-                                <i class="fa-solid fa-circle-xmark mr-1.5"></i>
-                                Pengajuan terakhir ditolak: {{ $rejectedRequest->review_note }}
+
+                        @if ($pendingRequest)
+                            <div class="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900">
+                                <i class="fa-solid fa-hourglass-half mr-1.5"></i>
+                                Pengajuanmu sedang menunggu persetujuan BK ({{ $pendingRequest->created_at->format('d M Y H:i') }}).
                             </div>
+                        @else
+                            @if ($rejectedRequest && ($pendingRequest === null))
+                                <div class="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+                                    <i class="fa-solid fa-circle-xmark mr-1.5"></i>
+                                    Pengajuan terakhir ditolak: {{ $rejectedRequest->review_note }}
+                                </div>
+                            @endif
+                            <form action="{{ route('siswa.scores.request-edit') }}" method="POST" class="mt-3 space-y-3">
+                                @csrf
+                                <input type="hidden" name="semester" value="{{ $semester }}">
+                                <div>
+                                    <label for="reason-{{ $semester }}" class="mb-1.5 block text-sm font-semibold text-slate-700">Alasan pengajuan edit <span class="text-rose-500">*</span></label>
+                                    <textarea id="reason-{{ $semester }}" name="reason" rows="3" required minlength="10" placeholder="Contoh: nilai Matematika salah input, seharusnya 85 bukan 58" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base outline-none transition placeholder:text-slate-400 focus:border-blue-700 focus:ring-4 focus:ring-blue-700/10 sm:text-sm"></textarea>
+                                    <x-form.error name="reason" />
+                                </div>
+                                <x-button type="submit"><i class="fa-solid fa-paper-plane"></i> Ajukan Permintaan Edit</x-button>
+                            </form>
                         @endif
-                        <form action="{{ route('siswa.scores.request-edit') }}" method="POST" class="mt-3 space-y-3">
-                            @csrf
-                            <input type="hidden" name="semester" value="{{ $semester }}">
-                            <div>
-                                <label for="reason-{{ $semester }}" class="mb-1.5 block text-sm font-semibold text-slate-700">Alasan pengajuan edit <span class="text-rose-500">*</span></label>
-                                <textarea id="reason-{{ $semester }}" name="reason" rows="3" required minlength="10" placeholder="Contoh: nilai Matematika salah input, seharusnya 85 bukan 58" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base outline-none transition placeholder:text-slate-400 focus:border-blue-700 focus:ring-4 focus:ring-blue-700/10 sm:text-sm"></textarea>
-                                <x-form.error name="reason" />
-                            </div>
-                            <x-button type="submit"><i class="fa-solid fa-paper-plane"></i> Ajukan Permintaan Edit</x-button>
-                        </form>
                     @endif
 
                     <div class="mt-4 grid gap-4 md:grid-cols-2">

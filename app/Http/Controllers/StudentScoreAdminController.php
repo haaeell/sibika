@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\AcademicYear;
 use App\Models\Major;
 use App\Models\SchoolClass;
+use App\Models\ScoreInputSetting;
 use App\Models\Student;
 use App\Services\StudentScoreService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Yajra\DataTables\Facades\DataTables;
@@ -19,10 +21,25 @@ class StudentScoreAdminController extends Controller
     public function index(): View
     {
         return view('bk.student-scores.index', [
+            'inputSetting' => ScoreInputSetting::current(),
             'academicYears' => AcademicYear::orderByDesc('is_active')->orderByDesc('start_year')->get(),
             'schoolClasses' => SchoolClass::with('academicYear')->orderBy('name')->get(),
             'majors' => Major::where('is_active', true)->orderBy('name')->get(),
         ]);
+    }
+
+    public function updateInput(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'message' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        ScoreInputSetting::current()->update($data);
+
+        return back()->with('success', $data['enabled']
+            ? 'Input nilai siswa dibuka.'
+            : 'Input nilai siswa ditutup untuk semua semester.');
     }
 
     public function data(Request $request): JsonResponse

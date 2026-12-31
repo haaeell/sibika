@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveStudentScoresRequest;
 use App\Models\Notification;
 use App\Models\ScoreEditRequest;
+use App\Models\ScoreInputSetting;
 use App\Models\Student;
 use App\Services\NotificationService;
 use App\Services\StudentScoreService;
@@ -57,7 +58,9 @@ class StudentScoreController extends Controller
             $semester => $this->scoreService->semesterAverage($student, $semester),
         ]);
 
-        return view('siswa.scores.index', compact('student', 'activeSemester', 'averages', 'semesters'));
+        $inputSetting = ScoreInputSetting::current();
+
+        return view('siswa.scores.index', compact('inputSetting', 'student', 'activeSemester', 'averages', 'semesters'));
     }
 
     public function save(SaveStudentScoresRequest $request): RedirectResponse

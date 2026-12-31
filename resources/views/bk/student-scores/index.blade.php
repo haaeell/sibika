@@ -5,6 +5,37 @@
         </x-slot:actions>
     </x-page-header>
 
+    @if (! ($isMonitoring ?? false) && auth()->user()->hasAnyRole(['bk', 'super_admin']))
+        <x-card>
+            <div class="flex flex-wrap items-center gap-3">
+                <h2 class="font-bold text-slate-900">Input nilai siswa</h2>
+                <span class="rounded-full px-3 py-1 text-xs font-bold {{ $inputSetting->enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' }}">
+                    <i class="fa-solid {{ $inputSetting->enabled ? 'fa-lock-open' : 'fa-lock' }} mr-1"></i>
+                    {{ $inputSetting->enabled ? 'Dibuka' : 'Ditutup' }}
+                </span>
+            </div>
+            <p class="mt-1 text-sm text-slate-600">Berlaku untuk semua siswa dan semester 1–5. Saat ditutup, siswa hanya bisa melihat nilai dan grafik. Izin edit yang ada bisa dipakai setelah input dibuka kembali.</p>
+            <form method="POST" action="{{ route('bk.student-scores.input.update') }}" class="mt-4 flex flex-col gap-4 md:flex-row md:items-end">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label for="input-enabled" class="text-sm font-bold text-slate-700">Akses input</label>
+                    <select name="enabled" id="input-enabled" class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+                        <option value="1" @selected(old('enabled', $inputSetting->enabled))>Buka input nilai</option>
+                        <option value="0" @selected(! old('enabled', $inputSetting->enabled))>Tutup input nilai</option>
+                    </select>
+                    <x-form.error name="enabled" />
+                </div>
+                <div class="flex-1">
+                    <label for="input-message" class="text-sm font-bold text-slate-700">Keterangan saat ditutup (opsional)</label>
+                    <input type="text" id="input-message" name="message" maxlength="500" value="{{ old('message', $inputSetting->message) }}" placeholder="Contoh: Batas pengisian nilai sudah berakhir. Hubungi BK jika ada koreksi." class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                    <x-form.error name="message" />
+                </div>
+                <x-button type="submit">Simpan pengaturan</x-button>
+            </form>
+        </x-card>
+    @endif
+
     <x-card>
         <div class="mb-4 flex flex-wrap items-center gap-2">
             <span class="text-sm font-bold text-slate-500">Filter:</span>

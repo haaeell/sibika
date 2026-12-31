@@ -9,6 +9,7 @@ use App\Http\Controllers\StudentDashboardController;
 use App\Http\Controllers\StudentPasswordController;
 use App\Http\Controllers\StudentScoreController;
 // use App\Http\Controllers\StudentViolationController;
+use App\Http\Middleware\EnsureScoreInputOpen;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('siswa')
@@ -37,6 +38,6 @@ Route::prefix('siswa')
         Route::get('/biodata/documents/{document}/download', [StudentBiodataController::class, 'downloadDocument'])->name('biodata.documents.download');
         Route::delete('/biodata/documents/{document}', [StudentBiodataController::class, 'destroyDocument'])->name('biodata.documents.destroy');
         Route::get('/nilai', [StudentScoreController::class, 'index'])->name('scores.index');
-        Route::post('/nilai/save', [StudentScoreController::class, 'save'])->name('scores.save');
-        Route::post('/nilai/request-edit', [StudentScoreController::class, 'requestEdit'])->name('scores.request-edit');
+        Route::post('/nilai/save', [StudentScoreController::class, 'save'])->middleware(EnsureScoreInputOpen::class)->name('scores.save');
+        Route::post('/nilai/request-edit', [StudentScoreController::class, 'requestEdit'])->middleware(EnsureScoreInputOpen::class)->name('scores.request-edit');
     });
